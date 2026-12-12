@@ -1,5 +1,6 @@
 import { Link, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { isDemo } from '../demo/flag.js';
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -14,9 +15,11 @@ export default function Layout() {
           <div className="topbar-user">
             {user.statusSlug && <Link to={`/status/${user.statusSlug}`}>Status page</Link>}
             <span>{user.name}</span>
-            <button type="button" className="btn btn-small" onClick={logout}>
-              Log out
-            </button>
+            {!isDemo && (
+              <button type="button" className="btn btn-small" onClick={logout}>
+                Log out
+              </button>
+            )}
           </div>
         )}
       </header>

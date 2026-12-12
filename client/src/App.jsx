@@ -1,7 +1,9 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import DemoBanner from './components/DemoBanner.jsx';
 import Layout from './components/Layout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { isDemo } from './demo/flag.js';
 import AuthPage from './pages/AuthPage.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import MonitorDetail from './pages/MonitorDetail.jsx';
@@ -21,7 +23,9 @@ function NotFound() {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      {isDemo && <DemoBanner />}
+      {/* "/" normally; the demo lives under a sub-path. */}
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
           <Route path="/status/:slug" element={<StatusPage />} />
           <Route element={<Layout />}>

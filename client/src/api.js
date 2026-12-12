@@ -1,4 +1,10 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+import { isDemo } from './demo/flag.js';
+import { createMockApi } from './demo/mockApi.js';
+import { ApiError } from './errors.js';
+
+export { ApiError };
+
+const API_BASE =import.meta.env.VITE_API_URL || '/api';
 const TOKEN_KEY = 'uptime.token';
 
 export const tokenStore = {
@@ -6,20 +12,6 @@ export const tokenStore = {
   set: (token) => localStorage.setItem(TOKEN_KEY, token),
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
-
-/** Error carrying the HTTP status and the server's field-level details. */
-export class ApiError extends Error {
-  constructor(status, message, details = []) {
-    super(message);
-    this.status = status;
-    this.details = details;
-  }
-
-  /** Field errors as { fieldName: message } for showing next to inputs. */
-  fieldErrors() {
-    return Object.fromEntries(this.details.map((d) => [d.field, d.message]));
-  }
-}
 
 let onUnauthorized = () => {};
 /** Lets the auth context log the user out when any request gets a 401. */
@@ -53,7 +45,7 @@ async function request(path, { method = 'GET', body } = {}) {
   return data;
 }
 
-export const api = {
+const httpApi = {
   register: (body) => request('/auth/register', { method: 'POST', body }),
   login: (body) => request('/auth/login', { method: 'POST', body }),
   me: () => request('/auth/me'),
@@ -68,3 +60,5 @@ export const api = {
   listChecks: (id, limit = 50) => request(`/monitors/${id}/checks?limit=${limit}`),
   listIncidents: (id) => request(`/monitors/${id}/incidents`),
 };
+
+export const api = isDemo ? createMockApi() : httpApi;
