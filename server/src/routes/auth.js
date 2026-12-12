@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { requireAuth, signToken } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { User } from '../models/User.js';
+import { ensureStatusSlug } from '../services/statusSlug.js';
 import { asyncHandler, HttpError } from '../utils/httpError.js';
 
 const router = Router();
@@ -29,7 +30,7 @@ router.post(
     }
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await User.create({ name, email, passwordHash });
-    res.status(201).json({ token: signToken(user), user });
+    res.status(201).json({ token: signToken(user), user: await ensureStatusSlug(user) });
   }),
 );
 
@@ -44,7 +45,7 @@ router.post(
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
       throw new HttpError(401, 'Invalid email or password');
     }
-    res.json({ token: signToken(user), user });
+    res.json({ token: signToken(user), user: await ensureStatusSlug(user) });
   }),
 );
 
@@ -54,7 +55,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const user = await User.findById(req.userId);
     if (!user) throw new HttpError(401, 'Account no longer exists');
-    res.json({ user });
+    res.json({ user: await ensureStatusSlug(user) });
   }),
 );
 

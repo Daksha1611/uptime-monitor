@@ -12,6 +12,7 @@ export default function Layout() {
         </Link>
         {user && (
           <div className="topbar-user">
+            {user.statusSlug && <Link to={`/status/${user.statusSlug}`}>Status page</Link>}
             <span>{user.name}</span>
             <button type="button" className="btn btn-small" onClick={logout}>
               Log out

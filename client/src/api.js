@@ -57,6 +57,7 @@ export const api = {
   register: (body) => request('/auth/register', { method: 'POST', body }),
   login: (body) => request('/auth/login', { method: 'POST', body }),
   me: () => request('/auth/me'),
+  getStatus: (slug) => request(`/status/${encodeURIComponent(slug)}`),
 
   listMonitors: () => request('/monitors'),
   getMonitor: (id) => request(`/monitors/${id}`),

@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import MonitorDetail from './pages/MonitorDetail.jsx';
+import StatusPage from './pages/StatusPage.jsx';
 
 function NotFound() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/status/:slug" element={<StatusPage />} />
           <Route element={<Layout />}>
             <Route path="/login" element={<AuthPage mode="login" />} />
             <Route path="/register" element={<AuthPage mode="register" />} />
