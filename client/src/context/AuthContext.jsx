@@ -1,12 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, setUnauthorizedHandler, tokenStore } from '../api.js';
+import { DEMO_USER } from '../demo/data.js';
+import { isDemo } from '../demo/flag.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  // The demo has no accounts: everyone is the sample user.
+  const [user, setUser] = useState(isDemo ? DEMO_USER : null);
   // True until we know whether a stored token is still valid.
-  const [loading, setLoading] = useState(Boolean(tokenStore.get()));
+  const [loading, setLoading] = useState(!isDemo && Boolean(tokenStore.get()));
 
   const logout = useCallback(() => {
     tokenStore.clear();
@@ -15,7 +18,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     setUnauthorizedHandler(logout);
-    if (!tokenStore.get()) return;
+    if (isDemo || !tokenStore.get()) return;
     api
       .me()
       .then(({ user: me }) => setUser(me))

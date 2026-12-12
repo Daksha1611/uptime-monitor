@@ -183,6 +183,20 @@ server (for example `npx http-server -p 5050`), add `http://localhost:5050` as a
 server. Within three checks (use **Check now** to speed it up) the monitor turns Down and an incident
 opens. Start the server again and the incident resolves.
 
+## Demo mode
+
+The client can run on invented sample data with no backend: no login, a "Demo: sample data" banner,
+and changes that last until you reload.
+
+```bash
+cd client
+VITE_DEMO=true npm run dev   # http://localhost:5173/uptime-monitor/
+```
+
+`.github/workflows/deploy-demo.yml` tests, builds and publishes it to GitHub Pages at
+`/uptime-monitor/` on every push to `main` (or by hand from the Actions tab). Once, in the repository
+settings, set **Pages → Source** to **GitHub Actions**.
+
 ## Testing
 
 ```bash
