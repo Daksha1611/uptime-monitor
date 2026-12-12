@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { isDemo } from '../demo/flag.js';
+import ThemeToggle from './ThemeToggle.jsx';
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -11,17 +12,20 @@ export default function Layout() {
           <span className="brand-mark" aria-hidden="true" />
           Uptime Monitor
         </Link>
-        {user && (
-          <div className="topbar-user">
-            {user.statusSlug && <Link to={`/status/${user.statusSlug}`}>Status page</Link>}
-            <span>{user.name}</span>
-            {!isDemo && (
-              <button type="button" className="btn btn-small" onClick={logout}>
-                Log out
-              </button>
-            )}
-          </div>
-        )}
+        <div className="topbar-user">
+          {user && (
+            <>
+              {user.statusSlug && <Link to={`/status/${user.statusSlug}`}>Status page</Link>}
+              <span className="topbar-name">{user.name}</span>
+              {!isDemo && (
+                <button type="button" className="btn btn-small" onClick={logout}>
+                  Log out
+                </button>
+              )}
+            </>
+          )}
+          <ThemeToggle />
+        </div>
       </header>
       <main className="container">
         <Outlet />

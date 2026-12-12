@@ -82,7 +82,7 @@ export default function Dashboard() {
       )}
 
       {monitors && monitors.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap stack">
           <table className="monitor-table">
             <thead>
               <tr>
@@ -97,19 +97,21 @@ export default function Dashboard() {
             <tbody>
               {monitors.map((m) => (
                 <tr key={m.id}>
-                  <td>
+                  <td data-label="Status">
                     <StatusBadge status={m.status} active={m.active} />
                   </td>
-                  <td>
-                    <Link to={`/monitors/${m.id}`} className="monitor-name">
-                      {m.name}
-                    </Link>
-                    <div className="monitor-url">{m.url}</div>
+                  <td data-label="Name">
+                    <div>
+                      <Link to={`/monitors/${m.id}`} className="monitor-name">
+                        {m.name}
+                      </Link>
+                      <div className="monitor-url">{m.url}</div>
+                    </div>
                   </td>
-                  <td>{formatPercent(m.stats24h?.uptimePercent)}</td>
-                  <td>{formatMs(m.stats24h?.avgResponseTimeMs)}</td>
-                  <td>{formatInterval(m.intervalSeconds)}</td>
-                  <td>{formatRelative(m.lastCheckedAt)}</td>
+                  <td data-label="Uptime (24h)">{formatPercent(m.stats24h?.uptimePercent)}</td>
+                  <td data-label="Avg response">{formatMs(m.stats24h?.avgResponseTimeMs)}</td>
+                  <td data-label="Interval">{formatInterval(m.intervalSeconds)}</td>
+                  <td data-label="Last check">{formatRelative(m.lastCheckedAt)}</td>
                 </tr>
               ))}
             </tbody>

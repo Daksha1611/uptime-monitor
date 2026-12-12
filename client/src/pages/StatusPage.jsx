@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import StatusBadge from '../components/StatusBadge.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 import { usePolling } from '../hooks/usePolling.js';
 import { formatPercent } from '../utils/format.js';
 
@@ -27,7 +28,7 @@ function StatusContent({ data, error, loading }) {
       {data.monitors.length === 0 ? (
         <p className="muted">No services are listed yet.</p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap stack">
           <table>
             <thead>
               <tr>
@@ -40,11 +41,11 @@ function StatusContent({ data, error, loading }) {
               {data.monitors.map((m, i) => (
                 // Names can repeat and the public response has no ids.
                 <tr key={i}>
-                  <td>{m.name}</td>
-                  <td>
+                  <td data-label="Service">{m.name}</td>
+                  <td data-label="Status">
                     <StatusBadge status={m.status} active={m.status !== 'paused'} />
                   </td>
-                  <td>{formatPercent(m.uptimePercent)}</td>
+                  <td data-label="Uptime (24h)">{formatPercent(m.uptimePercent)}</td>
                 </tr>
               ))}
             </tbody>
@@ -62,11 +63,21 @@ export default function StatusPage() {
   const state = usePolling(load, 30000);
 
   return (
-    <main className="container">
-      <div className="page-header">
-        <h1>Service status</h1>
-      </div>
-      <StatusContent {...state} />
-    </main>
+    <>
+      <header className="topbar">
+        {/* Not a link: visitors have no account to go to. */}
+        <span className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          Uptime Monitor
+        </span>
+        <ThemeToggle />
+      </header>
+      <main className="container">
+        <div className="page-header">
+          <h1>Service status</h1>
+        </div>
+        <StatusContent {...state} />
+      </main>
+    </>
   );
 }

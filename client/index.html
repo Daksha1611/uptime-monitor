@@ -5,6 +5,14 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Uptime Monitor</title>
+    <script>
+      // Applied before first paint so a saved light theme does not flash dark.
+      try {
+        if (localStorage.getItem('uptime.theme') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch {
+        // Storage is blocked: stay on the default dark theme.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

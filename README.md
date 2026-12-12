@@ -24,6 +24,8 @@ history, and raise an alarm only when a failure is real rather than a single dro
 - **Monitor detail**: stats, incident history, the 50 most recent checks, and a "Check now" button.
 - **Public status page**: share `/status/<slug>` (linked from the app header) so anyone can see monitor
   names, status and 24-hour uptime without logging in. URLs and errors are never shown.
+- **Dark and light themes**: dark by default, with a header toggle that is remembered in the browser.
+  Lists stack into cards on phones.
 - **Validation and error handling** on both client and server, with errors shown next to the field
   they belong to.
 - **SSRF protection**: monitors cannot target `localhost`, private networks or cloud metadata
@@ -204,7 +206,7 @@ npm test        # server + client tests
 npm run lint    # oxlint on server + client
 ```
 
-102 automated tests cover the main workflows:
+159 automated tests cover the main workflows:
 
 - **Server (72)**: auth (registration, login, duplicate email, token checks, identical errors for
   unknown email vs wrong password), monitor CRUD, input validation, ownership isolation between users,
@@ -213,7 +215,7 @@ npm run lint    # oxlint on server + client
   (200, redirect, 500, timeout, connection refused), SSRF blocking, and the scheduler (only due and
   active monitors, no double checks when ticks race), overlapping check results, and the public status
   page (no URLs, errors or ids in the response; accounts without a slug).
-- **Client (30)**: form validation, server field errors shown on the right input, dashboard rendering
+- **Client (87)**: demo mode, theme toggle and text contrast in both themes, form validation, server field errors shown on the right input, dashboard rendering
   and empty state, unreachable-API message, monitor detail page, the not-found state, the response-time
   chart and the public status page.
 
