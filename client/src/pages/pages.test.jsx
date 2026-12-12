@@ -100,6 +100,9 @@ describe('MonitorDetail', () => {
     expect(screen.getByText('Ongoing')).toBeInTheDocument();
     expect(screen.getByText('Last error: HTTP 503')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: '503' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Response time (last check)' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /Response time chart/ })).toBeInTheDocument();
+    expect(screen.getByText('1 of 1 checks failed')).toBeInTheDocument();
   });
 
   it('shows "not found" for a monitor that does not exist', async () => {

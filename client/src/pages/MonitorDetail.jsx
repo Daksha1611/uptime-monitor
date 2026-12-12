@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import MonitorForm from '../components/MonitorForm.jsx';
+import ResponseTimeChart from '../components/ResponseTimeChart.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { usePolling } from '../hooks/usePolling.js';
 import {
@@ -151,6 +152,14 @@ export default function MonitorDetail() {
 
       {monitor.lastError && monitor.status !== 'up' && (
         <p className="form-error">Last error: {monitor.lastError}</p>
+      )}
+
+      {/* With no checks, "Recent checks" below already says so. */}
+      {checks.length > 0 && (
+        <section className="card">
+          <h2>Response time (last {checks.length === 1 ? 'check' : `${checks.length} checks`})</h2>
+          <ResponseTimeChart checks={checks} />
+        </section>
       )}
 
       <section className="card">
