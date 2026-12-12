@@ -1,7 +1,29 @@
+<div align="center">
+
 # Uptime Monitor
 
-A full-stack MERN application that watches your websites and APIs, records every check, and opens an
-incident automatically when a service goes down.
+**Know your site is down before your users tell you.**
+
+A full-stack MERN application that watches your websites and APIs, records every check,
+and opens an incident automatically when a service goes down.
+
+[![Live demo](https://img.shields.io/badge/Live_demo-open-0f766e?style=for-the-badge)](https://daksha1611.github.io/uptime-monitor/)
+
+![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-159_passing-15803d)
+
+<img src="ScreenShots/dashboard.png" alt="Dashboard showing one monitor up and one down" width="900">
+
+</div>
+
+> The live demo runs on invented sample data in your browser, with no backend.
+
+**Contents:** [Problem](#the-problem) · [Features](#features) · [Screenshots](#screenshots) ·
+[Architecture](#architecture) · [API](#api) · [Setup](#setup-and-installation) · [Testing](#testing) ·
+[Security](#security) · [Limitations](#known-limitations) · [Code0](#ai-development-experience-code0)
 
 ## The problem
 
@@ -21,7 +43,7 @@ history, and raise an alarm only when a failure is real rather than a single dro
   its duration.
 - **Dashboard**: live status of all monitors, 24-hour uptime %, average response time, and a summary of
   how many are up, down, pending or paused. Refreshes every 15 seconds.
-- **Monitor detail**: stats, incident history, the 50 most recent checks, and a "Check now" button.
+- **Monitor detail**: stats, a response-time chart that marks failed checks, incident history, the 50 most recent checks, and a "Check now" button.
 - **Public status page**: share `/status/<slug>` (linked from the app header) so anyone can see monitor
   names, status and 24-hour uptime without logging in. URLs and errors are never shown.
 - **Dark and light themes**: dark by default, with a header toggle that is remembered in the browser.
@@ -38,6 +60,18 @@ history, and raise an alarm only when a failure is real rather than a single dro
 3. The service recovers → the monitor turns **Up** and the incident is resolved with its duration.
 4. Open a monitor to see its check history and incidents, run a manual check, edit, pause or delete it.
 
+## Screenshots
+
+| Response-time chart | Ongoing incident |
+| :---: | :---: |
+| <img src="ScreenShots/chart.png" alt="Monitor detail with response-time chart" width="420"> | <img src="ScreenShots/incident.png" alt="Down monitor with an ongoing incident" width="420"> |
+
+| Public status page | Adding a monitor |
+| :---: | :---: |
+| <img src="ScreenShots/status.png" alt="Public status page" width="420"> | <img src="ScreenShots/new-monitor.png" alt="New monitor form" width="420"> |
+
+*Screenshots show the light theme. The app opens in dark mode by default.*
+
 ## Technologies
 
 | Layer    | Technology                                                                 |
@@ -53,22 +87,15 @@ history, and raise an alarm only when a failure is real rather than a single dro
 
 ## Architecture
 
-```
-┌──────────────────────┐   /api (JSON + JWT)   ┌─────────────────────────────────────────┐
-│  React client (Vite) │ ────────────────────▶ │  Express API                            │
-│  pages · components  │                       │  routes → validation → services → models│
-└──────────────────────┘                       │                                         │
-                                               │  Scheduler (every 5s)                   │
-                                               │   ├─ find due monitors, claim each one  │
-                                               │   ├─ checker: HTTP GET with timeout     │
-                                               │   └─ incidents: update state, open/close│
-                                               └───────────────┬─────────────────────────┘
-                                                               │ Mongoose
-                                                       ┌───────▼────────┐
-                                                       │    MongoDB     │
-                                                       │ users monitors │
-                                                       │ checks incidents│
-                                                       └────────────────┘
+```mermaid
+flowchart LR
+    UI["React client<br/>pages and components"] -- "/api (JSON + JWT)" --> API["Express API<br/>routes, validation, services"]
+    API --> DB[("MongoDB<br/>users, monitors,<br/>checks, incidents")]
+    SCH["Scheduler<br/>every 5s"] -- "claim due monitors" --> DB
+    SCH --> CHK["Checker<br/>HTTP GET with timeout"]
+    CHK --> SITE(["Your websites and APIs"])
+    CHK --> INC["Incident logic<br/>update state, open or close"]
+    INC --> DB
 ```
 
 ### Project structure
@@ -96,7 +123,8 @@ client/
     context/            AuthContext
     hooks/usePolling.js Periodic refresh
     pages/              AuthPage, Dashboard, MonitorDetail, StatusPage (+ tests)
-    components/         MonitorForm, StatusBadge, Layout, ProtectedRoute
+    components/         MonitorForm, StatusBadge, ResponseTimeChart, ThemeToggle, Layout, ...
+    demo/               Mock API and sample data for the live demo
     utils/              Formatting and validation helpers
 ```
 
@@ -147,10 +175,10 @@ All monitor routes require `Authorization: Bearer <token>`. Errors use the shape
 
 ## Setup and installation
 
-**Prerequisites:** Node.js 20+ and either Docker (for local MongoDB) or a MongoDB Atlas connection string.
+**Prerequisites:** Node.js 22.12+ and either Docker (for local MongoDB) or a MongoDB Atlas connection string.
 
 ```bash
-git clone https://github.com/Daksha1611/uptime-monitor.git uptime-monitor
+git clone https://github.com/Daksha1611/uptime-monitor.git
 cd uptime-monitor
 npm run install:all                 # installs server and client dependencies
 cp server/.env.example server/.env  # then edit values if needed
@@ -235,6 +263,10 @@ incident → target recovers → incident resolved with its duration.
 - **URL errors appeared one step late.** A bad URL was only reported after other fields were fixed,
   because it was checked after schema validation. URL format now lives in the schema, so all field
   errors come back together.
+- **Overlapping checks could lose a failure.** A manual check running during a scheduled one computed the
+  next state from a stale copy of the monitor. The update now applies only if the monitor is unchanged,
+  and retries otherwise.
+- **A malformed status link caused a server error.** `/api/status/%ZZ` now returns "Bad request".
 
 ## Security
 
@@ -258,7 +290,11 @@ incident → target recovers → incident resolved with its duration.
   outage. Real services confirm failures from several locations.
 - **HTTP GET only.** No custom methods, headers, request bodies, keyword checks or SSL-expiry warnings.
 - **Free hosting sleeps.** On hosts that suspend idle apps, the scheduler stops while the app sleeps.
-- **History is kept for 7 days**, so uptime stats only cover the last 24 hours.
+- **Short history.** Raw checks are deleted after 7 days, and uptime figures cover only the last 24 hours.
+- **A claimed check can be lost.** If the server stops mid-check, that check waits for the next interval.
+- **A slow target delays the next scheduler pass** by up to the check timeout.
+- **No database transactions.** A crash between saving a monitor and saving its incident can leave a
+  monitor shown as down with no incident.
 - **Tokens are stored in `localStorage`**, which is simple but readable by any script injected into the
   page. An httpOnly cookie would be safer.
 - **20 monitors per user** to keep resource use bounded.
@@ -267,23 +303,16 @@ incident → target recovers → incident resolved with its duration.
   the rate limits see every visitor as one client, so one busy visitor can block everyone.
 - **Status pages are not cached.** Each view recalculates 24-hour uptime from the stored checks.
 
-## Screenshots
-
-<!-- TODO: add screenshots or a short demo video/GIF -->
-
-| Dashboard | Monitor detail | Incident |
-| --------- | -------------- | -------- |
-| _add screenshot_ | _add screenshot_ | _add screenshot_ |
-
 ## AI development experience (Code0)
 
-<!-- TODO: fill this in with your own experience. Describe only what you actually did with Code0. -->
-
 I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0)
-during development.
+for the tasks below. The initial application was built before I started using it.
 
 | # | Task | How Code0 helped | What I verified myself | Outcome |
 | - | ---- | ---------------- | ---------------------- | ------- |
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
+| 1 | Understanding the scheduler | Explained how monitors are claimed and listed limitations | Ran the test suite | Identified a race between manual and scheduled checks |
+| 2 | Fixing that race | Planned a conditional update with retry and added tests | Approved the plan and ran the tests | Overlapping checks handled |
+| 3 | Response-time chart | Built the chart and its tests | Checked it with working and failing monitors | Failed checks are marked separately |
+| 4 | Public status page | Built the route, page and tests, and ran a security review | Saw no URLs or errors on the page | Public page with name, status and uptime |
+| 5 | Demo mode | Built a mock API, sample data and a GitHub Pages workflow | Merged the pull request and opened the live demo | Demo deployed |
+| 6 | Dark mode | Added dark and light themes with a toggle | Checked the app in the browser | Dark by default |
