@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Check } from '../src/models/Check.js';
 import { Incident } from '../src/models/Incident.js';
 import { Monitor } from '../src/models/Monitor.js';
@@ -46,12 +46,23 @@ describe('nextMonitorState', () => {
 });
 
 describe('recordCheckResult', () => {
-  async function makeMonitor() {
+  async function makeMonitor(overrides = {}) {
     return Monitor.create({
       owner: new mongoose.Types.ObjectId(),
       name: 'API',
       url: 'https://example.com',
+      ...overrides,
     });
+  }
+
+  /** A monitor one failure short of going down. */
+  function makeMonitorAboutToGoDown() {
+    return makeMonitor({ status: 'up', consecutiveFailures: FAILURE_THRESHOLD - 1 });
+  }
+
+  /** Two copies of the same state, as two overlapping checks would hold. */
+  function loadTwoCopies({ _id }) {
+    return Promise.all([Monitor.findById(_id), Monitor.findById(_id)]);
   }
 
   it('stores checks and runs the full down -> incident -> recovery cycle', async () => {
@@ -75,5 +86,62 @@ describe('recordCheckResult', () => {
     expect(incidents[0].resolvedAt).toBeInstanceOf(Date);
 
     expect(await Check.countDocuments({ monitor: monitor._id })).toBe(FAILURE_THRESHOLD + 2);
+  });
+
+  it('counts both failures when they are recorded from stale copies', async () => {
+    const { _id } = await makeMonitor();
+    const [first, second] = await loadTwoCopies({ _id });
+
+    await recordCheckResult(first, DOWN);
+    const { monitor } = await recordCheckResult(second, DOWN);
+
+    expect(monitor.consecutiveFailures).toBe(2);
+    expect((await Monitor.findById(_id)).consecutiveFailures).toBe(2);
+    expect(await Check.countDocuments({ monitor: _id })).toBe(2);
+  });
+
+  it('opens exactly one incident when stale copies both cross the threshold', async () => {
+    const { _id } = await makeMonitorAboutToGoDown();
+    const [first, second] = await loadTwoCopies({ _id });
+
+    await recordCheckResult(first, DOWN);
+    await recordCheckResult(second, DOWN);
+
+    expect(await Incident.countDocuments({ monitor: _id })).toBe(1);
+    expect(await Monitor.findById(_id)).toMatchObject({
+      status: 'down',
+      consecutiveFailures: FAILURE_THRESHOLD + 1,
+    });
+  });
+
+  it('leaves no open incident when a success lands while one is being opened', async () => {
+    const { _id } = await makeMonitorAboutToGoDown();
+    const [failing, succeeding] = await loadTwoCopies({ _id });
+    const create = Incident.create.bind(Incident);
+    const spy = vi.spyOn(Incident, 'create').mockImplementationOnce(async (doc) => {
+      await recordCheckResult(succeeding, UP);
+      return create(doc);
+    });
+
+    try {
+      await recordCheckResult(failing, DOWN);
+      expect(spy).toHaveBeenCalledTimes(1); // proves the success really interleaved
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(await Monitor.findById(_id)).toMatchObject({ status: 'up', consecutiveFailures: 0 });
+    expect(await Incident.countDocuments({ monitor: _id })).toBe(1);
+    expect(await Incident.countDocuments({ monitor: _id, resolvedAt: null })).toBe(0);
+  });
+
+  it('returns a null monitor if it was deleted while being checked', async () => {
+    const monitor = await makeMonitorAboutToGoDown();
+    await Monitor.deleteOne({ _id: monitor._id });
+
+    const result = await recordCheckResult(monitor, DOWN);
+
+    expect(result.monitor).toBeNull();
+    expect(await Incident.countDocuments({ monitor: monitor._id })).toBe(0);
   });
 });
