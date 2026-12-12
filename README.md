@@ -9,6 +9,8 @@ and opens an incident automatically when a service goes down.
 
 [![Live demo](https://img.shields.io/badge/Live_demo-open-0f766e?style=for-the-badge)](https://daksha1611.github.io/uptime-monitor/)
 
+**Live demo:** <https://daksha1611.github.io/uptime-monitor/>
+
 ![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
