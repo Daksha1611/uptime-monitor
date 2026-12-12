@@ -18,7 +18,16 @@ const MAX_MONITORS_PER_USER = 20;
 
 const monitorFields = {
   name: z.string().trim().min(1, 'Name is required').max(80),
-  url: z.string().trim().min(1, 'URL is required').max(2048),
+  // Format check here so it is reported together with other field errors;
+  // the deeper SSRF/DNS check runs afterwards in assertValidUrl.
+  url: z
+    .string()
+    .trim()
+    .min(1, 'URL is required')
+    .max(2048)
+    .refine((v) => URL.canParse(v) && /^https?:$/.test(new URL(v).protocol), {
+      message: 'Must be a valid http or https URL',
+    }),
   intervalSeconds: z.coerce
     .number()
     .int()

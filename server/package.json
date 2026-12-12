@@ -9,7 +9,8 @@
   "scripts": {
     "test": "vitest run",
     "dev": "node --watch src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "lint": "oxlint"
   },
   "keywords": [],
   "author": "",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "mongodb-memory-server": "^12.0.0",
+    "oxlint": "^1.97.0",
     "supertest": "^7.3.2",
     "vitest": "^5.1.2"
   }

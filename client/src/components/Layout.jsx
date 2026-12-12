@@ -1,0 +1,27 @@
+import { Link, Outlet } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+
+export default function Layout() {
+  const { user, logout } = useAuth();
+  return (
+    <div className="app">
+      <header className="topbar">
+        <Link to="/" className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          Uptime Monitor
+        </Link>
+        {user && (
+          <div className="topbar-user">
+            <span>{user.name}</span>
+            <button type="button" className="btn btn-small" onClick={logout}>
+              Log out
+            </button>
+          </div>
+        )}
+      </header>
+      <main className="container">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

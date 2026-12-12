@@ -118,14 +118,8 @@ describe('monitors', () => {
       .set(auth(token))
       .send({ name: '', url: 'ftp://example.com', intervalSeconds: 5 });
     expect(res.status).toBe(400);
-    expect(res.body.details.map((d) => d.field).sort()).toEqual(['intervalSeconds', 'name']);
-
-    const badUrl = await request(app)
-      .post('/api/monitors')
-      .set(auth(token))
-      .send({ name: 'x', url: 'ftp://example.com' });
-    expect(badUrl.status).toBe(400);
-    expect(badUrl.body.details[0]).toMatchObject({ field: 'url' });
+    // Every invalid field is reported in one response.
+    expect(res.body.details.map((d) => d.field).sort()).toEqual(['intervalSeconds', 'name', 'url']);
   });
 
   it('refuses internal targets (SSRF protection)', async () => {
