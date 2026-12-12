@@ -148,7 +148,7 @@ All monitor routes require `Authorization: Bearer <token>`. Errors use the shape
 **Prerequisites:** Node.js 20+ and either Docker (for local MongoDB) or a MongoDB Atlas connection string.
 
 ```bash
-git clone <your-repo-url> uptime-monitor
+git clone https://github.com/Daksha1611/uptime-monitor.git uptime-monitor
 cd uptime-monitor
 npm run install:all                 # installs server and client dependencies
 cp server/.env.example server/.env  # then edit values if needed
