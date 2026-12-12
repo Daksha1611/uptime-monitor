@@ -150,6 +150,15 @@ describe('public status page', () => {
   });
 });
 
+describe('undecodable addresses', () => {
+  it('get a 400, not a 500', async () => {
+    const res = await getStatus('%ZZ');
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Bad request' });
+  });
+});
+
 describe('status slugs', () => {
   it('gives each new account its own slug that stays the same', async () => {
     const first = await registerUser();

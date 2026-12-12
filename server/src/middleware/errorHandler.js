@@ -28,6 +28,11 @@ export function errorHandler(err, _req, res, _next) {
   if (err.code === 11000) {
     return res.status(409).json({ error: 'A record with that value already exists' });
   }
+  // Express and its parsers mark the client's mistakes (such as a URL that
+  // cannot be decoded) with a 4xx status. Keep it, without echoing details.
+  if (err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ error: 'Bad request' });
+  }
   console.error(err);
   return res.status(500).json({ error: 'Internal server error' });
 }

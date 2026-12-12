@@ -22,6 +22,8 @@ history, and raise an alarm only when a failure is real rather than a single dro
 - **Dashboard**: live status of all monitors, 24-hour uptime %, average response time, and a summary of
   how many are up, down, pending or paused. Refreshes every 15 seconds.
 - **Monitor detail**: stats, incident history, the 50 most recent checks, and a "Check now" button.
+- **Public status page**: share `/status/<slug>` (linked from the app header) so anyone can see monitor
+  names, status and 24-hour uptime without logging in. URLs and errors are never shown.
 - **Validation and error handling** on both client and server, with errors shown next to the field
   they belong to.
 - **SSRF protection**: monitors cannot target `localhost`, private networks or cloud metadata
@@ -76,7 +78,7 @@ server/
     server.js           Connects to MongoDB, starts the API and scheduler
     config.js           Environment configuration
     models/             User, Monitor, Check, Incident schemas
-    routes/             auth.js, monitors.js
+    routes/             auth.js, monitors.js, status.js (public)
     middleware/         auth (JWT), validate (Zod), errorHandler
     services/
       checker.js        Performs one HTTP check
@@ -84,20 +86,22 @@ server/
       incidents.js      Up/down state machine + incident records
       stats.js          24h uptime aggregation
       urlGuard.js       SSRF protection
+      statusSlug.js     Gives each account its status page slug
   tests/                Unit + API integration tests
 client/
   src/
     api.js              Fetch wrapper, token storage, error type
     context/            AuthContext
     hooks/usePolling.js Periodic refresh
-    pages/              AuthPage, Dashboard, MonitorDetail (+ tests)
+    pages/              AuthPage, Dashboard, MonitorDetail, StatusPage (+ tests)
     components/         MonitorForm, StatusBadge, Layout, ProtectedRoute
     utils/              Formatting and validation helpers
 ```
 
 ### Data model
 
-- **User**: name, email (unique), passwordHash.
+- **User**: name, email (unique), passwordHash, statusSlug (unique, random). Accounts created before
+  status pages get a slug the next time their owner opens or logs into the app.
 - **Monitor**: owner, name, url, intervalSeconds, active, status (`pending` / `up` / `down`),
   consecutiveFailures, last check results, nextCheckAt.
 - **Check**: monitor, ok, statusCode, responseTimeMs, error, createdAt. A TTL index deletes checks
@@ -137,6 +141,7 @@ All monitor routes require `Authorization: Bearer <token>`. Errors use the shape
 | GET    | `/api/monitors/:id/checks`    | Recent checks (`?limit=1..500`)           |
 | GET    | `/api/monitors/:id/incidents` | Incident history                          |
 | GET    | `/api/health`                 | API and database health                   |
+| GET    | `/api/status/:slug`           | Public, no token: `{ monitors: [{ name, status, uptimePercent }] }` |
 
 ## Setup and installation
 
@@ -185,16 +190,18 @@ npm test        # server + client tests
 npm run lint    # oxlint on server + client
 ```
 
-69 automated tests cover the main workflows:
+102 automated tests cover the main workflows:
 
-- **Server (57)**: auth (registration, login, duplicate email, token checks, identical errors for
+- **Server (72)**: auth (registration, login, duplicate email, token checks, identical errors for
   unknown email vs wrong password), monitor CRUD, input validation, ownership isolation between users,
   malformed JSON and IDs, 24h stats aggregation, the up/down state machine, the full
   down → incident → recovery cycle against MongoDB, the HTTP checker against a real local server
   (200, redirect, 500, timeout, connection refused), SSRF blocking, and the scheduler (only due and
-  active monitors, no double checks when ticks race).
-- **Client (12)**: form validation, server field errors shown on the right input, dashboard rendering
-  and empty state, unreachable-API message, monitor detail page, and the not-found state.
+  active monitors, no double checks when ticks race), overlapping check results, and the public status
+  page (no URLs, errors or ids in the response; accounts without a slug).
+- **Client (30)**: form validation, server field errors shown on the right input, dashboard rendering
+  and empty state, unreachable-API message, monitor detail page, the not-found state, the response-time
+  chart and the public status page.
 
 API tests run against an in-memory MongoDB (`mongodb-memory-server`), so no database setup is needed.
 
@@ -223,6 +230,9 @@ incident → target recovers → incident resolved with its duration.
   runs both when a monitor is saved and again on the exact IP address at connection time, which also
   defeats DNS rebinding. Redirects are not followed.
 - Helmet security headers, CORS restricted to the client origin, and a 10 kB request body limit.
+- **Public status page:** anyone with the link can read it. The slug is random so it cannot be guessed,
+  the response is built field by field (no URLs, errors or ids), and the endpoint is rate limited.
+  Monitor names are shown as typed, so do not put private details in them.
 
 ## Known limitations
 
@@ -236,6 +246,10 @@ incident → target recovers → incident resolved with its duration.
 - **Tokens are stored in `localStorage`**, which is simple but readable by any script injected into the
   page. An httpOnly cookie would be safer.
 - **20 monitors per user** to keep resource use bounded.
+- **A status page cannot be switched off**, and its link cannot be changed.
+- **Before deploying behind a proxy**, set Express's `trust proxy` to the number of proxies. Without it
+  the rate limits see every visitor as one client, so one busy visitor can block everyone.
+- **Status pages are not cached.** Each view recalculates 24-hour uptime from the stored checks.
 
 ## Screenshots
 
